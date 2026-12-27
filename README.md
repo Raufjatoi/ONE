@@ -6,7 +6,7 @@
 
 An AI-powered business workspace for natural-language interaction and automation across CRM and inventory management systems.
 
-![ONE Business Workspace](./one.png)
+![ONE Business Workspace](./one.PNG)
 
 `Next.js` · `TypeScript` · `Groq` · `Supabase`
 
