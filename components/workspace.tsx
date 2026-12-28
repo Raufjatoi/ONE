@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Activity, RotateCcw, Square, ArrowLeft, ArrowRight, ArrowUp, Database, History, Menu, MessageSquare, Moon, Package, Plus, Settings, ShoppingBag, Sun, Users, X } from "lucide-react";
+import { CRM } from "./crm/workspace";
+import { Activity, Columns3, ListChecks, ChartNoAxesColumn, RotateCcw, Square, ArrowLeft, ArrowRight, ArrowUp, Database, History, Menu, MessageSquare, Moon, Package, Plus, Settings, ShoppingBag, Sun, Users, X } from "lucide-react";
 import { Startup, usePageDissolve } from "./pixels";
 import { Answer, CopyAnswer } from "./answer";
 import { historyStore, type Home } from "@/lib/storage";
@@ -16,8 +17,11 @@ import { createConversation, moduleInfo, prompts, type Conversation, type Messag
 
 const nav = [
   { id: "assistant", label: "ONE Assistant", icon: MessageSquare },
+  { id: "overview", label: "CRM overview", icon: ChartNoAxesColumn },
   { id: "customers", label: "Customers", icon: Users },
+  { id: "leads", label: "Leads", icon: Columns3 },
   { id: "orders", label: "Orders", icon: ShoppingBag },
+  { id: "tasks", label: "Tasks", icon: ListChecks },
   { id: "inventory", label: "Inventory", icon: Package },
   { id: "activity", label: "Activity", icon: Activity },
   { id: "settings", label: "Settings", icon: Settings },
@@ -214,7 +218,7 @@ export function Workspace({account,config,email,userId}: {
             : <><span className="keyhint">Enter to send</span><button type="submit" aria-label="Send message" className="send-button" disabled={!draft.trim()}><ArrowUp size={20}/></button></>}</div>
         </div>
       </form>
-      <div className="composer-foot"><span><span className="status-dot" /> Groq · Business data not connected</span><span>Shift + Enter for a new line</span></div>
+      <div className="composer-foot"><span><span className="status-dot" /> Groq · CRM access disabled for chat</span><span>Shift + Enter for a new line</span></div>
     </div>
   );
 
@@ -317,6 +321,8 @@ export function Workspace({account,config,email,userId}: {
               <div className="chat-composer">{composer}</div>
             </section>
           )
+        ) : module !== "inventory" && module !== "activity" && module !== "settings" ? (
+          <CRM section={module} workspaceId={account.workspaceId} goTo={goTo}/>
         ) : module === "settings" ? (
           <section className="module-page">
             <button className="back-button" onClick={() => goTo("assistant")}><ArrowLeft size={16}/> Back to assistant</button>

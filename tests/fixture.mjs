@@ -7,7 +7,7 @@ export async function startFixture(expireSignup = false) {
   let refreshes = 0;
   const accounts = new Map(), sessions = new Map(), codes = new Map();
   const rpc = {
-    one_home: [], one_begin:["wid","cid","tid","question","attempt"],
+    crm_snapshot:["wid"], crm_save:["wid","change"], one_home: [], one_begin:["wid","cid","tid","question","attempt"],
     one_finish:["cid","attempt","answer","used_model","outcome"],
     one_manage:["cid","new_title"], one_import:["wid","chat"],
   };

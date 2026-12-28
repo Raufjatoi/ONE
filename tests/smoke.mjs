@@ -1,3 +1,4 @@
+import {crmChecks} from "./crm-browser.mjs";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { tmpdir } from "node:os";
@@ -44,7 +45,14 @@ try {
   };
   assert.equal((await page.request.post(base+"/api/chat",{data:{}})).status(),401);
   await page.screenshot({path:join(tmpdir(),"one-login.png")});
+  assert.equal((await page.request.post(base+"/api/crm",{data:{}})).status(),401);
   await account("alpha@example.test","Alpha");
+  const snapshots=[];
+  page.on("request",req=>{
+    if(req.url()===base+"/api/crm"&&req.method()==="POST") snapshots.push(req.postDataJSON().workspaceId);
+  });
+  await crmChecks(page);
+  assert.equal((await page.request.post(base+"/api/crm",{data:{workspaceId:snapshots[0],change:{action:"order",total_amount:1}}})).status(),400);
   assert.equal((await page.request.post(base+"/api/chat",{data:{}})).status(),400);
   const signal = page.locator("canvas.signal");
   assert.deepEqual(await signal.boundingBox(), { x: 0, y: 0, width: 1440, height: 900 });
@@ -203,6 +211,7 @@ try {
   await page.screenshot({path:join(tmpdir(),"one-auth-mobile.png")});
   await account("beta@example.test","Beta");
   assert.ok(alphaTurn?.workspaceId);
+  assert.equal((await page.request.post(base+"/api/crm",{data:{workspaceId:snapshots[0]}})).status(),403);
   assert.equal((await page.request.post(base+"/api/chat",{data:alphaTurn})).status(),403);
   await button("Open workspace menu").click();
   await page.getByText("No conversations yet.").waitFor();
@@ -241,6 +250,7 @@ try {
   assert.deepEqual(errors, []);
   console.log("PASS: registration, verification, login, reset, logout, isolation, history CRUD and import, typing, send ripple, thinking, streaming, context, copy, Markdown, stop, regenerate, failure, overlapping input, reduced motion, responsive layout, signal, prompt, chat, navigation, history, theme persistence, mobile, no page errors");
 } catch (error) {
+  await page.screenshot({path:join(tmpdir(),"one-crm-error.png")});
   console.log("Screen",page.url().split("?")[0], (await page.locator("body").innerText()).slice(0,220));
   throw error;
 } finally {

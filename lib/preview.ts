@@ -1,4 +1,4 @@
-export type Module = "assistant" | "customers" | "orders" | "inventory" | "activity" | "settings";
+export type Module = "assistant" | import("./crm/types").Section | "inventory" | "activity" | "settings";
 export type Message = { id: string; role: "user" | "assistant"; text: string; createdAt: number; preview?: boolean; incomplete?: boolean; status?: string; model?: string };
 export type Conversation = { id: string; title: string; messages: Message[]; updatedAt: number };
 
@@ -9,8 +9,6 @@ export const prompts = [
 ] as const;
 
 export const moduleInfo = {
-  customers: { name: "Customers", description: "Customer records and relationship history.", columns: ["Customer", "Email", "Status", "Last activity"], empty: "No customer records yet", note: "Customer data will appear here once the ONE CRM is connected." },
-  orders: { name: "Orders", description: "Orders, purchases and transaction history.", columns: ["Order ID", "Customer", "Date", "Total", "Status"], empty: "No orders yet", note: "Orders will appear here once the ONE CRM is connected." },
   inventory: { name: "Inventory", description: "Products, stock levels and availability.", columns: ["Product", "SKU", "Available", "Warehouse", "Status"], empty: "No products yet", note: "Inventory records will appear here once the database is connected." },
   activity: { name: "Activity", description: "A record of agent requests and tool execution.", columns: ["Event", "Tool", "User", "Time", "Status"], empty: "No recorded actions", note: "Agent tool calls and audit events will appear here after the backend is connected." }
 } as const;

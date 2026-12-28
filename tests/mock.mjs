@@ -18,7 +18,7 @@ globalThis.fetch = async (url, options) => {
       try {
         for (let i = 0; i < answer.length; i += 10) {
           send({ choices: [{ delta: { content: answer.slice(i, i+10), reasoning: "hidden test data" } }] });
-          await wait(question === "Next question" ? 800 : 110, undefined, { signal });
+          await wait(question === "Next question" ? 800 : question.startsWith("Which products") ? 190 : 110, undefined, { signal });
         }
         send({ choices: [{ delta: {}, finish_reason: "stop" }] });
         controller.close();

@@ -13,6 +13,7 @@ export async function database() {
     $$;
   `);
   await db.exec(await readFile(new URL("../supabase/migrations/202612270001_one.sql",import.meta.url),"utf8"));
+  await db.exec(await readFile(new URL("../supabase/migrations/202612280001_crm.sql",import.meta.url),"utf8"));
   return {
     db,
     async register(id,email,name) {

@@ -8,7 +8,7 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test:ui": "node tests/browser.mjs",
-    "test": "node --test tests/agent.test.mjs tests/database.test.mjs",
+    "test": "node --test tests/agent.test.mjs tests/database.test.mjs tests/crm.test.mjs",
     "test:live": "node --env-file=.env.local tests/live.mjs"
   },
   "dependencies": {
