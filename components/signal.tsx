@@ -57,10 +57,14 @@ export function Signal({ light, visual, composer, avatar }: SignalProps) {
       last = now;
       const state = current.current;
       const { phase, typing, start, origin } = state;
+      const failed = phase === "agent-error";
+      const progress = clamp((now - start) / 1800);
+      const red = failed && !still ? 1.4 * Math.sin(Math.PI * progress) * (1 - progress) : 0;
       if (start !== eventStart) {
         eventStart = start;
         measured = -Infinity;
-        if (phase === "idle") pulses = pulses.filter(p => p.kind === "click");
+        if (phase === "idle" || failed) pulses = pulses.filter(p => p.kind === "click");
+        if (failed) blue = green = 0;
         if (!still && phase === "user-sent" && origin) {
           pulses.push({ ...origin, start, kind: "user" });
         }
@@ -117,9 +121,9 @@ export function Signal({ light, visual, composer, avatar }: SignalProps) {
           py += human * Math.sin(t * 3 + seed * 30) * 5;
           px += human * Math.cos(t * 2 + seed * 50) * 5;
         }
-        if (blue > .01) {
+        if (blue + red > .01) {
           const dist = ((px - agentX) ** 2 + (py - agentY) ** 2) / (reach * reach * 2);
-          agent = blue * (.095 + .5 * clamp(1 - dist)) * (.4 + seed);
+          agent = (blue + red) * (.095 + .5 * clamp(1 - dist)) * (.4 + seed);
         }
         for (const p of pulses) {
           const age = (now - p.start) / 1250;
@@ -135,6 +139,7 @@ export function Signal({ light, visual, composer, avatar }: SignalProps) {
         let color = ink;
         if (colored) color = human > agent
           ? (seed > .65 ? "#34D399" : "#10B981")
+          : failed ? (seed > .65 ? "#FF8080" : "#EF4444")
           : (seed > .65 ? "#60A5FA" : "#246BFF");
         else if (wave > .05 && seed > .38) color = "#246BFF";
         if (color !== paint) ctx.fillStyle = paint = color;

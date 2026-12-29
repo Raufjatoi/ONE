@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 
-export async function crmChecks(page) {
+export async function crmChecks(page, member="Alpha") {
   const button=(name,root=page)=>root.getByRole("button",{name,exact:true});
   const dialog=page.getByRole("dialog");
   const label=name=>dialog.getByLabel(name,{exact:true});
@@ -17,6 +17,7 @@ export async function crmChecks(page) {
     await click("Open workspace menu");
     await click(name);
     await page.getByRole("heading",{name,exact:true}).waitFor();
+    await page.locator(".crm-title .icon-button:enabled").waitFor();
     await page.waitForTimeout(260);
   };
   const shot=async name=>{
@@ -48,7 +49,7 @@ export async function crmChecks(page) {
   await label("Lead name").fill("Eli Green");
   await label("Email").fill("eli@example.test");
   await label("Estimated value").fill("240.50");
-  await select("Assigned to","Alpha");
+  await select("Assigned to",member);
   await submit("Create lead");
   await page.locator(".crm-board article").dragTo(page.locator('section[aria-label="Contacted"] h2'));
   await page.locator('section[aria-label="Contacted"] article').waitFor();
@@ -86,7 +87,7 @@ export async function crmChecks(page) {
   await go("Tasks");
   await click("Add task");
   await label("Title").fill("Confirm stock count");
-  await select("Assigned to","Alpha");
+  await select("Assigned to",member);
   await select("Related to","Customer");
   await select("Customer","Mira Gray · Mira Studio");
   await label("Due date").fill("2020-01-01");
@@ -100,10 +101,13 @@ export async function crmChecks(page) {
   await page.getByLabel("Filter status").selectOption("Completed");
   assert.ok(await page.getByLabel("Complete Confirm stock count").isChecked());
   await page.reload();
+  await page.waitForSelector("html[data-theme]");
   await go("CRM overview");
   await button("USD 37.00").waitFor();
   await shot("overview");
   await page.locator(".crm-metrics button").first().click();
+  await page.getByRole("heading",{name:"Customers",exact:true}).waitFor();
+  await page.locator(".crm-title .icon-button:enabled").waitFor();
   await page.getByLabel("Sort customers").selectOption("Name A–Z");
   assert.equal(await page.locator(".crm-grid button").first().innerText(),"Eli Green");
   await click("Mira Gray");

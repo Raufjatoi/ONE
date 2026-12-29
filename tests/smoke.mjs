@@ -71,6 +71,10 @@ try {
     const pixels = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data;
     for (let i = 0; i < pixels.length; i += 4) {
       const r = pixels[i], g = pixels[i+1], b = pixels[i+2];
+      if (channel === "red") {
+        if (pixels[i+3] > 28 && r > g + 60 && r > b + 60) return true;
+        continue;
+      }
       if (pixels[i+3] > 28 && (channel === "green" ? g > b + 25 && g > r + 60 : b > g + 40)) return true;
     }
     return false;
@@ -197,10 +201,17 @@ try {
   await page.locator(".answer:not(.stream) table").waitFor();
   assert.equal(await stream.count(), 0);
   assert.ok(await signal.evaluate((c, before) => c.toDataURL() === before, still));
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   await input.fill("Force failure");
   await input.press("Enter");
   await page.getByText(/connection was interrupted/).waitFor();
+  await state("agent-error");
+  await page.waitForTimeout(500);
+  assert.ok(await color("red"));
   await state("idle");
+  await page.waitForTimeout(120);
+  assert.ok(!(await color("red")));
+  await page.emulateMedia({ reducedMotion: "reduce" });
   assert.ok(!(await page.locator("body").innerText()).includes("private detail"));
   await button("Rename conversation").click();
   await page.getByLabel("Conversation title").fill("Private test chat");

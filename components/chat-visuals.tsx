@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-type Phase = "idle" | "user-sent" | "agent-thinking" | "agent-responding" | "agent-speaking" | "agent-finished";
+type Phase = "idle" | "user-sent" | "agent-thinking" | "agent-responding" | "agent-speaking" | "agent-finished" | "agent-error";
 type State = {
   phase: Phase;
   start: number;
@@ -66,10 +66,14 @@ export function useChatVisuals(id: string | null, visible: boolean) {
     after(key, 180, () => enter(key, "agent-thinking"));
   }
   return {
+    fail(key: string) {
+      enter(key, "agent-error");
+      after(key, 1800, () => enter(key, "idle"));
+    },
     cancel: (key: string) => enter(key, "idle"),
     visual, input, sent, respond, finish,
     phase: visual.typing ? "user-typing" : visual.phase,
-    busy: state.phase !== "idle" && state.phase !== "agent-finished",
+    busy: state.phase !== "idle" && state.phase !== "agent-finished" && state.phase !== "agent-error",
     think: (key: string) => enter(key, "agent-thinking"),
     speak: (key: string) => { amplitude.current = 0; enter(key, "agent-speaking"); },
     setAmplitude: (value: number) => { amplitude.current = Math.min(1, Math.max(0, value)); },

@@ -178,7 +178,8 @@ export function Workspace({account,config,email,userId}: {
     setPartial(prev => ({ ...prev, [id]: "" }));
     if (problem) {
       setErrors(prev => ({ ...prev, [id]: problem }));
-      effects.cancel(id);
+      if (controller.signal.aborted) effects.cancel(id);
+      else effects.fail(id);
     } else effects.finish(id);
   }
 
@@ -313,7 +314,11 @@ export function Workspace({account,config,email,userId}: {
                     <div ref={avatarRef} className="message-mark breathing">1</div>
                     <div className="message-content"><div className="message-meta">ONE</div><Answer streaming text={pendingText || ""}/></div>
                   </article>}
-                  {error && <div className="chat-error" role="status">{error}</div>}
+                  {error === "Generation stopped." ? <div className="chat-error" role="status">{error}</div> :
+                    error && <div className="chat-error" role="alert">
+                      <strong>ONE couldn’t finish the reply.</strong>
+                      {error}
+                    </div>}
                   {!isPending && last?.role === "user" && <button className="text-button" onClick={retry}><RotateCcw size={13}/> Retry response</button>}
                   <div ref={bottom}/>
                 </div>

@@ -1,10 +1,11 @@
+import { crmChecks } from "./crm-browser.mjs";
 import { chromium } from "playwright";
 import { createClient } from "@supabase/supabase-js";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 
 // Explicit live test only. Creates two disposable accounts on the configured project.
-const base = "http://localhost:3000";
+const base = "http://127.0.0.1:3000";
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 if (!url || !key?.startsWith("sb_publishable_") || process.env.ONE_HOSTED_TEST !== "yes")
@@ -63,6 +64,7 @@ try {
   assert.equal((await page.request.post(base+"/api/chat",{data:{}})).status(),401);
   await page.waitForFunction(()=>sessionStorage.getItem("one.intro") || matchMedia("(prefers-reduced-motion: reduce)").matches);
   await page.locator(".startup").waitFor({state:"hidden"});
+  assert.equal((await page.request.post(base+"/api/crm",{data:{}})).status(),401);
   check("browser registration");
   await auth(alpha,true);
   check("hosted password sign-in and account provisioning");
@@ -75,6 +77,34 @@ try {
   check("logout and UI password login");
   await logout();
   await auth(alpha);
+  check("hosted CRM snapshot and private empty QA workspace");
+  const load=async()=>ok(await a.rpc("crm_snapshot",{wid:workspace.id}));
+  const initial=await load();
+  const tables=["customers","orders","leads","tasks"];
+  assert.ok(initial.role==="owner" && initial.members.some(m=>m.id===user.id));
+  assert.ok(tables.every(table=>initial[table].length===0));
+  check("hosted desktop and mobile CRM");
+  await crmChecks(page,profile.full_name);
+  check("database records, totals, assignment, duplicate prevention");
+  const snapshot=await load();
+  const {customers,orders,leads,tasks}=snapshot;
+  assert.equal(customers.length,2);
+  assert.equal(leads.length,1);
+  assert.equal(orders.length,1);
+  assert.equal(tasks.length,1);
+  const customer=customers.find(c=>c.full_name==="Mira Gray");
+  assert.ok(customer.status==="Active" && customer.notes==="Follow up next week");
+  assert.ok(leads[0].stage==="Won" && leads[0].estimated_value===260 && customers.some(c=>c.id===leads[0].customer_id));
+  assert.ok(orders[0].customer_id===customer.id && orders[0].status==="Completed" && orders[0].total_amount===37 && orders[0].currency==="USD");
+  const lines=ok(await a.from("order_items").select("subtotal").eq("order_id",orders[0].id));
+  assert.ok(lines.length===2 && lines.every(l=>l.subtotal===18.5));
+  assert.ok(tasks[0].assigned_user===user.id && tasks[0].customer_id===customer.id && tasks[0].status==="Completed" && tasks[0].priority==="High");
+  const duplicate=await a.rpc("crm_save",{wid:workspace.id,change:{action:"customer",full_name:"QA Duplicate",email:"MIRA@example.test",status:"Active"}});
+  assert.equal(duplicate.error?.code,"23505");
+  const repeated=await a.rpc("crm_save",{wid:workspace.id,change:{action:"convert",id:leads[0].id}});
+  assert.equal(repeated.error?.code,"23514");
+  assert.equal((await load()).customers.length,2);
+  console.log("Verified hosted CRM, five tables, duplicate rejection and completed USD 37 order");
   check("Groq streaming and browser rendering");
   await page.evaluate(()=>{
     const original=window.fetch;
@@ -138,6 +168,9 @@ try {
   await logout();
   await auth(alpha);
   await restore();
+  const reopened=await page.request.post(base+"/api/crm",{data:{workspaceId:workspace.id}});
+  assert.equal(reopened.status(),200);
+  assert.equal((await reopened.json()).orders[0].id,orders[0].id);
   check("second independent registration and membership");
   const second=ok(await b.auth.signUp({...beta,options:{data:{full_name:"ONE QA Beta"}}}));
   assert.ok(second.session);
@@ -149,6 +182,16 @@ try {
   }
   await logout();
   await auth(beta);
+  for(const table of [...tables,"order_items"]){
+    const data=ok(await b.from(table).select("id").eq("workspace_id",workspace.id));
+    assert.equal(data.length,0);
+  }
+  for(const change of [undefined,{action:"task_status",id:tasks[0].id,status:"Pending"}]){
+    const denied=await page.request.post(base+"/api/crm",{data:{workspaceId:workspace.id,change}});
+    assert.equal(denied.status(),403);
+  }
+  assert.equal((await load()).tasks[0].status,"Completed");
+  console.log("PASS hosted CRM isolation, 5 tables and API read/write denial");
   for(const workspaceId of [workspace.id,other.workspaceId]){
     const denied=await page.request.post(base+"/api/chat",{data:{...request,workspaceId}});
     console.log("Cross-account chat request",denied.status());
@@ -159,6 +202,8 @@ try {
   console.log("PASS hosted checks");
 } catch(e) {
   console.error("FAILED",step,e.name,e.code||"",page.url().split("?")[0],"page errors",errors.length);
+  console.error("Location",e.stack?.match(/(?:hosted|crm-browser)\.mjs:\d+:\d+/)?.[0]);
+  console.error("CRM error",await page.locator(".crm-error").first().textContent({timeout:400}).catch(()=>"none"));
   process.exitCode=1;
 } finally {
   await Promise.allSettled([a.auth.signOut({scope:"local"}),b.auth.signOut({scope:"local"})]);

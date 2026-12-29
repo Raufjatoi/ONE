@@ -279,3 +279,13 @@ html[data-boot] body::after { content: ""; position: fixed; inset: 0; background
 .legacy .history-item,.setting-row h2,.setting-row p { overflow-wrap:anywhere; }
 .footer > span:nth-child(2) { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
 @media(max-width:600px) { .chat-heading {gap:5px;} .chat-heading > button {flex-shrink:0;} }
+.chat-error[role="alert"] {
+  display: grid;
+  gap: 4px;
+  padding: 10px 14px;
+  border-left: 2px solid #ef4444;
+  background: rgb(239 68 68 / 6%);
+  line-height: 1.5;
+}
+.chat-error[role="alert"] strong { color: #ff9292; font-weight: 500; }
+:root[data-theme="light"] .chat-error[role="alert"] strong { color: #a51b1b; }

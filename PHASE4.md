@@ -50,5 +50,17 @@ The five tables enforce RLS, workspace-scoped keys and explicit grants. Members 
 - Run `npm test` for the server suite and PostgreSQL tests. The test harness applies Phase 3 then Phase 4 to fresh PGlite databases. Coverage includes shared membership, role changes, revocation, duplicate rollback, order arithmetic, foreign keys and running the demo script twice.
 - Run `npm run typecheck`, `npm run build` and `npm run test:ui`. Set CHROMIUM_PATH to an installed Chromium executable if needed. Playwright uses the production build with local Auth and PostgREST fixtures and mocked Groq. It exercises CRM, authentication and existing chat interactions at desktop and mobile widths.
 - `npm run test:live` uses actual Groq quota with synthetic prompts, local Auth and PostgreSQL. It does not apply SQL to hosted Supabase.
-- Local checks passed for TypeScript, production build, 26 automated tests, Chromium workflows and two real GPT-OSS 120B turns. Hosted CRM verification is pending the manual SQL step. For acceptance, create and archive a test customer, convert a lead, complete an order, verify the matching currency total, complete a task and reload. Verify a viewer cannot write and an unrelated user cannot see those records.
+- Local checks passed for TypeScript, production build, 26 automated tests, Chromium workflows and two real GPT-OSS 120B turns.
 - This FYP implementation fetches a workspace snapshot on navigation, refresh and successful writes. Other users' edits require refreshing. Large deployments will need pagination, server aggregates and concurrency controls for simultaneous edits. Recent activity is not an immutable event log. Currency input accepts three uppercase letters and defaults to USD. Lead estimates have no conversion or currency aggregation.
+
+## Hosted acceptance — 29 December 2026
+
+Passed against the configured Supabase project with two newly registered QA users and separate workspaces. No hosted demo seed, migration, or personal workspace changes were made during this run.
+
+- Registration, automatic provisioning, logout, password login and restoring the conversation and CRM order after another login passed.
+- Chromium exercised customer notes, archive and restore, search, sorting, drag and drop, lead qualification and conversion, order and task filters, member assignment and completion. Desktop and mobile layouts passed overflow checks.
+- The hosted snapshot and direct order item query confirmed two customers, one converted lead, two lines at USD 18.50 each, one completed USD 37.00 order and one completed high-priority task. Duplicate email and repeat conversion were rejected without extra customers.
+- Anonymous API calls returned 401. The unrelated account received zero rows across all five CRM tables. CRM read and write attempts returned 403, leaving the completed task unchanged. Both cross-account chat requests returned 403.
+- GPT-OSS 120B streamed 123 text deltas through the authenticated application. Both messages and the model were persisted. The run did not force live fallback, change membership roles or test email delivery. Role changes, shared membership and fallback are covered by isolated tests.
+
+The opt-in test in `tests/hosted.mjs` uses the development server on 127.0.0.1:3000, the configured project and real Groq quota. It assumes immediate registration with email confirmation disabled. It signs out but does not delete its QA users or their records. This run's account prefix was `one-qa-762567aa-`. No privileged key was used.
